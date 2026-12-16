@@ -30,6 +30,7 @@ let settings = { ...DEFAULTS };
 let unread = 0;
 let discordClient = null;
 let discordReady = false;
+let discordPresencePublished = false;
 let discordRetryTimer = null;
 let presenceRoom = 'Browsing rooms';
 const presenceStartedAt = Date.now();
@@ -170,7 +171,8 @@ function updateDeletedMessagesViewer() {
 function updateDiscordPresence() {
   if (!discordReady || !discordClient) return;
 
-  discordClient.setActivity({
+  const client = discordClient;
+  client.setActivity({
     details: 'Using Cordus Client',
     state: presenceRoom,
     startTimestamp: presenceStartedAt,
@@ -181,6 +183,11 @@ function updateDiscordPresence() {
         url: 'https://github.com/RomochkaDEVELO/Cordus-Client---Electron-Fan-Client',
       },
     ],
+  }).then(() => {
+    if (discordClient === client && !discordPresencePublished) {
+      discordPresencePublished = true;
+      console.info('Discord Rich Presence published.');
+    }
   }).catch((error) => {
     console.error('Failed to update Discord Rich Presence:', error);
   });
@@ -203,17 +210,21 @@ function startDiscordPresence() {
   client.on('ready', () => {
     if (discordClient !== client) return;
     discordReady = true;
+    discordPresencePublished = false;
+    console.info('Connected to Discord Rich Presence.');
     updateDiscordPresence();
   });
   client.on('disconnected', () => {
     if (discordClient !== client) return;
     discordReady = false;
+    discordPresencePublished = false;
     discordClient = null;
     scheduleDiscordRetry();
   });
   client.login({ clientId: DISCORD_APPLICATION_ID }).catch((error) => {
     if (discordClient !== client) return;
     discordReady = false;
+    discordPresencePublished = false;
     discordClient = null;
     console.warn('Discord Rich Presence unavailable; retrying:', error.message);
     scheduleDiscordRetry();
