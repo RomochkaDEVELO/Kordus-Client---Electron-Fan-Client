@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<style>
+  html, body { margin:0; background:transparent; overflow:hidden; user-select:none;
+    font: 14px "Segoe UI", system-ui, sans-serif; }
+  #list { display:flex; flex-direction:column; gap:8px; padding:8px; }
+  .card { position:relative; display:flex; gap:12px; align-items:flex-start;
+    background:#2b2d31; color:#f2f3f5; border-radius:8px; padding:12px 34px 12px 14px;
+    border-left:4px solid #6c5ce7; box-shadow:0 6px 20px rgba(0,0,0,.55);
+    cursor:pointer; animation: in .22s ease-out; }
+  .card.out { animation: out .2s ease-in forwards; }
+  .logo { flex:none; width:36px; height:36px; border-radius:50%; background:#6c5ce7;
+    display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; }
+  .txt { min-width:0; }
+  .title { font-weight:600; font-size:13px; color:#fff; margin-bottom:2px; }
+  .body { color:#dbdee1; font-size:13px; line-height:1.35; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; word-break:break-word; }
+  .x { position:absolute; top:6px; right:8px; width:20px; height:20px; border:0; border-radius:4px;
+    background:transparent; color:#b5bac1; font-size:16px; line-height:20px; cursor:pointer; opacity:0; }
+  .card:hover .x { opacity:1; }
+  .x:hover { background:#3f4147; color:#fff; }
+  @keyframes in  { from { transform:translateX(40px); opacity:0 } to { transform:none; opacity:1 } }
+  @keyframes out { to { transform:translateX(40px); opacity:0 } }
+</style>
+</head>
+<body>
+<div id="list"></div>
+<script src="toast.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Настройки</title>
+<style>
+  body { font: 14px system-ui, sans-serif; background:#16161a; color:#e8e8ee; margin:0; padding:20px; }
+  h1 { font-size:16px; margin:0 0 14px; }
+  label { display:block; margin:12px 0 4px; }
+  textarea, input[type=number], select { width:100%; box-sizing:border-box; background:#22222a; color:inherit;
+    border:1px solid #3a3a46; border-radius:6px; padding:8px; font:inherit; }
+  textarea { height:90px; resize:vertical; }
+  .hint { color:#9a9aaa; font-size:12px; margin-top:4px; }
+  .row { display:flex; align-items:center; gap:8px; margin:10px 0; }
+  .row label { margin:0; }
+  .btns { display:flex; gap:8px; margin-top:20px; }
+  button { background:#6c5ce7; color:#fff; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; font:inherit; }
+  button.secondary { background:#2e2e38; }
+  #status { color:#7bd88f; margin-left:auto; align-self:center; }
+</style>
+</head>
+<body>
+<h1>Настройки Kordus Client</h1>
+
+<label for="names">Что считать пингом (по одному в строке)</label>
+<textarea id="names" placeholder="@mynick"></textarea>
+<div class="hint">Регистр не важен. Укажи ник так, как его пишут при упоминании, например @mynick.</div>
+
+<label for="notifyMode">Вид уведомлений</label>
+<select id="notifyMode">
+  <option value="custom">Только всплывающее окошко в углу, как в Discord (без звука)</option>
+  <option value="system">Только системное уведомление Windows (со звуком)</option>
+  <option value="both">Окошко в углу + системное уведомление Windows (со звуком)</option>
+</select>
+
+<label for="toastSeconds">Сколько секунд висит окошко</label>
+<input type="number" id="toastSeconds" min="2" max="30">
+<div class="hint">Под курсором окошко не исчезает. Клик по нему открывает клиент.</div>
+
+<div class="row"><input type="checkbox" id="onlyWhenUnfocused"><label for="onlyWhenUnfocused">Уведомлять только когда окно не в фокусе</label></div>
+<div class="row"><input type="checkbox" id="sound"><label for="sound">Звук системного уведомления Windows</label></div>
+<div class="row"><input type="checkbox" id="autostart"><label for="autostart">Запускать вместе с системой (Windows/macOS)</label></div>
+<div class="row"><input type="checkbox" id="startHidden"><label for="startHidden">При автозапуске сразу сворачиваться в трей</label></div>
+
+<label for="refreshMinutes">Обновлять страницу в фоне каждые N минут (0 = выключено)</label>
+<input type="number" id="refreshMinutes" min="0" max="120">
+<div class="hint">Нужно, если сайт сам не подгружает новые сообщения. Обновление идёт только пока окно скрыто.</div>
+
+<div class="btns">
+  <button id="save">Сохранить</button>
+  <button id="test" class="secondary">Тест уведомления</button>
+  <span id="status"></span>
+</div>
+<script src="settings.js"></script>
+</body>
+</html>
