@@ -5,29 +5,13 @@ const { ipcRenderer } = require('electron');
   if (location.hostname !== 'kordusclient.com') return;
   if (/^\/(login|callback)/.test(location.pathname)) return; // Login page
 
-  const SEEN_KEY = 'kfc_seen_v1';
-  const SEEN_MAX = 500;
   const SKIP_TAGS = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
 
   let cfg = { names: [] };
   let re = null;
   let armed = false;
-  let seen = [];
-  let saveTimer = null;
+  const processedMatches = new WeakMap();
 
-  // ---------- storage ----------
-  function loadSeen() {
-    try {
-      const raw = localStorage.getItem(SEEN_KEY);
-      return raw === null ? null : JSON.parse(raw);
-    } catch { return null; }
-  }
-  function saveSeenSoon() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX))); } catch {}
-    }, 500);
-  }
   function textWalker(root) {
     return document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
@@ -62,13 +46,11 @@ const { ipcRenderer } = require('electron');
     while ((n = walker.nextNode())) {
       const hit = re.exec(n.nodeValue);
       if (!hit) continue;
+      if (processedMatches.get(n) === hit[0]) continue;
+      processedMatches.set(n, hit[0]);
       const ctx = contextOf(n, hit[0].length);
       if (!ctx) continue;
       const key = ctx.textContent.replace(/\s+/g, ' ').trim().slice(0, 200);
-      if (seen.includes(key)) continue;
-      seen.push(key);
-      if (seen.length > SEEN_MAX * 2) seen = seen.slice(-SEEN_MAX);
-      saveSeenSoon();
       if (armed) ipcRenderer.send('mention', { text: key });
     }
   }
@@ -79,11 +61,8 @@ const { ipcRenderer } = require('electron');
     buildRe();
     ipcRenderer.on('settings-changed', (_e, c) => { cfg = c; buildRe(); });
 
-    const storedSeen = loadSeen();
-    seen = storedSeen || [];
     checkNames(document.body);
     armed = true;
-    if (storedSeen === null) saveSeenSoon();
 
     const pending = new Set();
     let timer = null;
