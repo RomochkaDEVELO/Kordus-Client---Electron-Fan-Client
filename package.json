@@ -1,7 +1,7 @@
 {
   "name": "kordus-fan-client",
   "version": "0.2.0",
-  "description": "Неофициальный десктоп-клиент для kordusclient.com (fan-made)",
+  "description": "Unofficial desktop client for kordusclient.com (fan-made)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

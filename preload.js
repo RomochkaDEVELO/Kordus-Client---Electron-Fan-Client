@@ -1,30 +1,30 @@
-// Работает внутри страницы kordusclient.com и ловит пинги двумя способами:
-//  1) у названия чата в начале появляется "()" или "(N)";
-//  2) в новом тексте встречается один из ников из настроек (например @nick).
+// Runs inside kordusclient.com and detects mentions in two ways:
+//  1) "()" or "(N)" appears before a chat name;
+//  2) new text contains one of the configured nicknames (e.g. @nick).
 const { ipcRenderer } = require('electron');
 
 (function () {
   if (location.hostname !== 'kordusclient.com') return;
-  if (/^\/(login|callback)/.test(location.pathname)) return; // страница входа
+  if (/^\/(login|callback)/.test(location.pathname)) return; // Login page
 
   const SEEN_KEY = 'kfc_seen_v1';
   const MARKS_KEY = 'kfc_marks_v1';
   const SEEN_MAX = 500;
-  const MARK_RE = /^\s*\(\s*(\d*)\s*\)\s*[-–—]?\s*/;   // "()", "(3)", "() - чат"
+  const MARK_RE = /^\s*\(\s*(\d*)\s*\)\s*[-–—]?\s*/;   // "()", "(3)", "() - chat"
   const SKIP_TAGS = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
-  // На сайте "()" рисуется стилем: chat-room-button > p.name::before, в тексте страницы его нет
+  // The site renders "()" with CSS (chat-room-button > p.name::before), so it is absent from page text.
   const ROOM_NAME_SEL = 'chat-room-button .name';
   const POLL_MS = 2000;
 
   let cfg = { names: [] };
   let re = null;
-  let armed = false;       // для @ников
-  let marksArmed = false;  // для маркера "()"
+  let armed = false;       // For @nick mentions
+  let marksArmed = false;  // For the "()" marker
   let seen = [];
-  let marks = new Map();   // имя чата -> счётчик
+  let marks = new Map();   // Chat name -> count
   let saveTimer = null;
 
-  // ---------- хранилище ----------
+  // ---------- storage ----------
   function loadSeen() {
     try {
       const raw = localStorage.getItem(SEEN_KEY);
@@ -57,7 +57,7 @@ const { ipcRenderer } = require('electron');
     });
   }
 
-  // ---------- 1) маркер "()" у названия чата ----------
+  // ---------- 1) "()" marker before a chat name ----------
   function collectMarks() {
     const found = new Map();
     const add = (name, count) => {
@@ -65,7 +65,7 @@ const { ipcRenderer } = require('electron');
       found.set(key, Math.max(found.get(key) || 0, count));
     };
 
-    // Основной способ: смотрим, что нарисовано в ::before у названия комнаты
+    // Primary method: inspect the ::before content on the room name
     document.querySelectorAll(ROOM_NAME_SEL).forEach((el) => {
       let c = '';
       try { c = getComputedStyle(el, '::before').content || ''; } catch {}
@@ -75,7 +75,7 @@ const { ipcRenderer } = require('electron');
       add(el.textContent.replace(/\s+/g, ' ').trim(), pm[1] ? parseInt(pm[1], 10) : 1);
     });
 
-    // Запасной способ: "()" оказался настоящим текстом
+    // Fallback: "()" is present as actual text
     const walker = textWalker(document.body);
     let n;
     while ((n = walker.nextNode())) {
@@ -83,7 +83,7 @@ const { ipcRenderer } = require('electron');
       if (!m) continue;
       let name = n.nodeValue.replace(MARK_RE, '').trim();
       if (!name) {
-        // "()" лежит в отдельном элементе, название чата — рядом
+        // "()" is in a separate element next to the chat name
         let el = n.parentElement;
         for (let i = 0; i < 3 && el && el !== document.body; i++) {
           const t = el.textContent.replace(/\s+/g, ' ').trim();
@@ -93,11 +93,11 @@ const { ipcRenderer } = require('electron');
           el = el.parentElement;
         }
       }
-      if (name.length > 100) continue; // длинный текст — это не название чата
+      if (name.length > 100) continue; // Long text is unlikely to be a chat name
       add(name, m[1] ? parseInt(m[1], 10) : 1);
     }
 
-    // Запасной вариант: маркер в заголовке вкладки
+    // Fallback: check for the marker in the page title
     if (found.size === 0 && MARK_RE.test(document.title)) {
       const m = document.title.match(MARK_RE);
       add(document.title.replace(MARK_RE, '').trim(), m[1] ? parseInt(m[1], 10) : 1);
@@ -111,17 +111,17 @@ const { ipcRenderer } = require('electron');
       for (const [key, count] of found) {
         if (count > (marks.get(key) || 0)) {
           ipcRenderer.send('mention', {
-            text: key === '?' ? 'Новое упоминание' : 'Пинг в чате: ' + key,
+            text: key === '?' ? 'New mention' : 'Chat mention: ' + key,
           });
         }
       }
     }
     const changed = JSON.stringify([...found]) !== JSON.stringify([...marks]);
-    marks = found; // когда маркер пропал (чат прочитан), следующий пинг снова даст уведомление
+    marks = found; // When a marker disappears (chat read), a later mention can notify again
     if (changed) saveMarks();
   }
 
-  // ---------- 2) ники из настроек ----------
+  // ---------- 2) configured nicknames ----------
   function buildRe() {
     const alts = cfg.names
       .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
@@ -129,8 +129,8 @@ const { ipcRenderer } = require('electron');
     re = alts.length ? new RegExp('(?:' + alts.join('|') + ')(?![\\p{L}\\p{N}_])', 'iu') : null;
   }
 
-  // Поднимаемся выше только если ник лежит в обёртке без другого текста (например <a>@nick</a>),
-  // чтобы в уведомление попало само сообщение, а не соседние.
+  // Move up the DOM only when the nickname is wrapped without other text (e.g. <a>@nick</a>),
+  // so the notification contains the message itself, not neighboring content.
   function contextOf(textNode, matchLen) {
     let el = textNode.parentElement;
     for (let i = 0; i < 5 && el && el.parentElement && el.parentElement !== document.body
@@ -156,7 +156,7 @@ const { ipcRenderer } = require('electron');
     }
   }
 
-  // ---------- запуск ----------
+  // ---------- startup ----------
   async function init() {
     try { cfg = await ipcRenderer.invoke('get-settings'); } catch {}
     buildRe();
@@ -171,10 +171,10 @@ const { ipcRenderer } = require('electron');
     const storedMarks = loadMarks();
     marks = storedMarks || new Map();
     if (storedMarks === null) {
-      marks = collectMarks();   // первый запуск: уже висящие пинги не считаем новыми
+      marks = collectMarks();   // Ignore existing markers on startup
       saveMarks();
     } else {
-      checkMarks();             // пинги, пришедшие пока клиент был закрыт или перезагружался
+      checkMarks();             // Detect mentions received while the client was closed or reloading
     }
     marksArmed = true;
 
@@ -203,7 +203,7 @@ const { ipcRenderer } = require('electron');
       schedule();
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    // Смена стиля не даёт событий DOM, поэтому раз в пару секунд проверяем сами
+    // Style changes do not trigger DOM events, so check periodically
     setInterval(checkMarks, POLL_MS);
 
     const titleEl = document.querySelector('title');

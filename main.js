@@ -9,14 +9,14 @@ const ICON = path.join(__dirname, 'icon.png');
 const TOAST_W = 360;
 const MODES = ['custom', 'system', 'both'];
 const DEFAULTS = {
-  names: [],               // что считать пингом, например "@nick"
-  notifyMode: 'both',      // custom = только окошко (без звука), system = Windows, both = оба
-  toastSeconds: 7,         // сколько висит всплывающее окошко
-  onlyWhenUnfocused: true, // не уведомлять, если окно сейчас активно
+  names: [],               // What counts as a mention, e.g. "@nick"
+  notifyMode: 'both',      // custom = popup only (no sound), system = Windows, both = both
+  toastSeconds: 7,         // How long the popup stays visible
+  onlyWhenUnfocused: true, // Do not notify while the window is focused
   sound: true,
   autostart: false,
-  startHidden: false,      // при автозапуске сразу уходить в трей
-  refreshMinutes: 0,       // 0 = не обновлять страницу в фоне
+  startHidden: false,      // Start minimized to the tray
+  refreshMinutes: 0,       // 0 = do not refresh the page in the background
 };
 
 let win = null, settingsWin = null, toastWin = null, tray = null, refreshTimer = null;
@@ -26,7 +26,7 @@ let settings = { ...DEFAULTS };
 let unread = 0;
 app.isQuitting = false;
 
-// ---------- настройки ----------
+// ---------- settings ----------
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 function sanitize(s = {}) {
@@ -51,7 +51,7 @@ function loadSettings() {
 }
 
 function applySettings() {
-  // Автозапуск: Windows и macOS. На Linux не поддерживается Electron'ом.
+  // Launch at startup: Windows and macOS. Electron does not support this on Linux.
   app.setLoginItemSettings({
     openAtLogin: settings.autostart,
     args: settings.startHidden ? ['--hidden'] : [],
@@ -60,7 +60,7 @@ function applySettings() {
   clearInterval(refreshTimer);
   refreshTimer = null;
   if (settings.refreshMinutes > 0) {
-    // Обновляем страницу только пока окно скрыто, чтобы не сбивать ввод
+    // Refresh only while the window is hidden to avoid interrupting input
     refreshTimer = setInterval(() => {
       if (win && !win.isVisible()) win.webContents.reload();
     }, settings.refreshMinutes * 60 * 1000);
@@ -68,7 +68,7 @@ function applySettings() {
   if (win) win.webContents.send('settings-changed', settings);
 }
 
-// ---------- окна ----------
+// ---------- windows ----------
 function showWin() {
   if (!win) return;
   win.show();
@@ -86,11 +86,11 @@ function createWindow(startHidden) {
     icon: ICON,
     autoHideMenuBar: true,
     webPreferences: {
-      partition: 'persist:kordus',      // сессия (вход через Steam) сохраняется
+      partition: 'persist:kordus',      // Persist the session (including Steam login)
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      backgroundThrottling: false,      // страница живёт и в скрытом окне
+      backgroundThrottling: false,      // Keep the page running while the window is hidden
     },
   });
   win.loadURL(HOME);
@@ -118,7 +118,7 @@ function openSettings() {
     width: 460,
     height: 680,
     resizable: false,
-    title: 'Настройки',
+    title: 'Settings',
     icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'settings-preload.js'),
@@ -131,7 +131,7 @@ function openSettings() {
   settingsWin.on('closed', () => { settingsWin = null; });
 }
 
-// ---------- всплывающее окошко (как в Discord) ----------
+// ---------- toast popup (like Discord) ----------
 function ensureToast() {
   if (toastWin && !toastWin.isDestroyed()) return toastWin;
   toastReady = false;
@@ -143,7 +143,7 @@ function ensureToast() {
     transparent: true,
     resizable: false,
     movable: false,
-    focusable: false,     // не забирает фокус, например у игры
+    focusable: false,     // Do not steal focus from other apps, such as a game
     skipTaskbar: true,
     alwaysOnTop: true,
     hasShadow: false,
@@ -154,7 +154,7 @@ function ensureToast() {
       backgroundThrottling: false,
     },
   });
-  toastWin.setAlwaysOnTop(true, 'screen-saver'); // поверх остальных окон, в т.ч. оконных игр
+  toastWin.setAlwaysOnTop(true, 'screen-saver'); // Keep above other windows, including games
   toastWin.loadFile(path.join(__dirname, 'toast.html'));
   toastWin.webContents.once('did-finish-load', () => {
     toastReady = true;
@@ -175,7 +175,7 @@ ipcMain.on('toast-size', (e, h) => {
   if (!toastWin || e.sender !== toastWin.webContents) return;
   const height = Math.max(0, Math.min(700, Math.round(Number(h) || 0)));
   if (height === 0) { toastWin.hide(); return; }
-  // Показываем на том мониторе, где сейчас курсор
+  // Show on the monitor currently containing the cursor
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const wa = display.workArea;
   toastWin.setBounds({
@@ -192,28 +192,28 @@ ipcMain.on('toast-click', (e) => {
   showWin();
 });
 
-// ---------- трей ----------
+// ---------- system tray ----------
 function updateTray() {
   if (!tray) return;
-  tray.setToolTip(unread > 0 ? `Kordus Client — пингов: ${unread}` : 'Kordus Client');
+  tray.setToolTip(unread > 0 ? `Kordus Client — mentions: ${unread}` : 'Kordus Client');
 }
 
 function createTray() {
   const img = nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 });
   tray = new Tray(img);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Открыть', click: showWin },
-    { label: 'Обновить страницу', click: () => win && win.webContents.reload() },
-    { label: 'Настройки…', click: openSettings },
-    { label: 'Тестовое уведомление', click: () => notify('Kordus Client', 'Так выглядят уведомления', true) },
+    { label: 'Open', click: showWin },
+    { label: 'Reload page', click: () => win && win.webContents.reload() },
+    { label: 'Settings…', click: openSettings },
+    { label: 'Test notification', click: () => notify('Kordus Client', 'This is what notifications look like', true) },
     { type: 'separator' },
-    { label: 'Выход', click: () => { app.isQuitting = true; app.quit(); } },
+    { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
   ]));
   tray.on('click', showWin);
   updateTray();
 }
 
-// ---------- уведомления ----------
+// ---------- notifications ----------
 function notify(title, body, force = false) {
   const active = win && win.isVisible() && win.isFocused();
   if (!force && settings.onlyWhenUnfocused && active) return;
@@ -221,7 +221,7 @@ function notify(title, body, force = false) {
   const mode = settings.notifyMode;
 
   if (mode === 'custom' || mode === 'both') {
-    showToast(title, body); // окошко беззвучное: звук играет системное уведомление
+    showToast(title, body); // The popup is silent; system notifications provide sound
   }
   if ((mode === 'system' || mode === 'both') && Notification.isSupported()) {
     const n = new Notification({ title, body, icon: ICON, silent: !settings.sound });
@@ -232,7 +232,7 @@ function notify(title, body, force = false) {
   if (!force) {
     unread += 1;
     updateTray();
-    if (win && !win.isFocused()) win.flashFrame(true); // мигание в панели задач
+    if (win && !win.isFocused()) win.flashFrame(true); // Flash the taskbar icon
   }
 }
 
@@ -250,25 +250,25 @@ ipcMain.handle('set-settings', (e, s) => {
 
 ipcMain.on('test-notification', (e) => {
   if (!settingsWin || e.sender !== settingsWin.webContents) return;
-  notify('Kordus Client', 'Так выглядят уведомления', true);
+  notify('Kordus Client', 'This is what notifications look like', true);
 });
 
 ipcMain.on('mention', (e, payload) => {
   if (!win || e.sender !== win.webContents) return;
   const text = String((payload && payload.text) || '').slice(0, 200);
-  notify('Kordus: вас упомянули', text);
+  notify('Kordus: You were mentioned', text);
 });
 
-// ---------- запуск ----------
+// ---------- startup ----------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', showWin);
-  app.on('window-all-closed', () => { /* живём в трее */ });
+  app.on('window-all-closed', () => { /* Keep running in the system tray */ });
   app.on('before-quit', () => { app.isQuitting = true; });
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.fan.kordusclient'); // нужно для уведомлений в Windows
+    app.setAppUserModelId('com.fan.kordusclient'); // Required for Windows notifications
     loadSettings();
     createWindow(process.argv.includes('--hidden'));
     createTray();

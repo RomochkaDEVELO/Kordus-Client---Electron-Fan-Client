@@ -27,11 +27,11 @@ async function load() {
 
 async function save() {
   await window.api.set(read());
-  $('status').textContent = 'Сохранено';
+  $('status').textContent = 'Saved';
   setTimeout(() => ($('status').textContent = ''), 1500);
 }
 
 $('save').addEventListener('click', save);
-// Тест показывает уведомление с уже выбранными настройками
+// The test uses the currently selected settings
 $('test').addEventListener('click', async () => { await save(); window.api.test(); });
 load();

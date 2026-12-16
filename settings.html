@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-<title>Настройки</title>
+<title>Settings</title>
 <style>
   body { font: 14px system-ui, sans-serif; background:#16161a; color:#e8e8ee; margin:0; padding:20px; }
   h1 { font-size:16px; margin:0 0 14px; }
@@ -21,35 +21,35 @@
 </style>
 </head>
 <body>
-<h1>Настройки Kordus Client</h1>
+<h1>Kordus Client Settings</h1>
 
-<label for="names">Что считать пингом (по одному в строке)</label>
+<label for="names">What should count as a mention? (one per line)</label>
 <textarea id="names" placeholder="@mynick"></textarea>
-<div class="hint">Регистр не важен. Укажи ник так, как его пишут при упоминании, например @mynick.</div>
+<div class="hint">Matching is case-insensitive. Enter nicknames as they appear in mentions, for example @mynick.</div>
 
-<label for="notifyMode">Вид уведомлений</label>
+<label for="notifyMode">Notification mode</label>
 <select id="notifyMode">
-  <option value="custom">Только всплывающее окошко в углу, как в Discord (без звука)</option>
-  <option value="system">Только системное уведомление Windows (со звуком)</option>
-  <option value="both">Окошко в углу + системное уведомление Windows (со звуком)</option>
+  <option value="custom">Corner popup only, like Discord (no sound)</option>
+  <option value="system">Windows system notification only (with sound)</option>
+  <option value="both">Corner popup + Windows system notification (with sound)</option>
 </select>
 
-<label for="toastSeconds">Сколько секунд висит окошко</label>
+<label for="toastSeconds">Popup duration (seconds)</label>
 <input type="number" id="toastSeconds" min="2" max="30">
-<div class="hint">Под курсором окошко не исчезает. Клик по нему открывает клиент.</div>
+<div class="hint">Hover over the popup to keep it visible. Click it to open the client.</div>
 
-<div class="row"><input type="checkbox" id="onlyWhenUnfocused"><label for="onlyWhenUnfocused">Уведомлять только когда окно не в фокусе</label></div>
-<div class="row"><input type="checkbox" id="sound"><label for="sound">Звук системного уведомления Windows</label></div>
-<div class="row"><input type="checkbox" id="autostart"><label for="autostart">Запускать вместе с системой (Windows/macOS)</label></div>
-<div class="row"><input type="checkbox" id="startHidden"><label for="startHidden">При автозапуске сразу сворачиваться в трей</label></div>
+<div class="row"><input type="checkbox" id="onlyWhenUnfocused"><label for="onlyWhenUnfocused">Notify only when the window is unfocused</label></div>
+<div class="row"><input type="checkbox" id="sound"><label for="sound">Play sound for Windows system notifications</label></div>
+<div class="row"><input type="checkbox" id="autostart"><label for="autostart">Launch at startup (Windows/macOS)</label></div>
+<div class="row"><input type="checkbox" id="startHidden"><label for="startHidden">Start minimized to the tray</label></div>
 
-<label for="refreshMinutes">Обновлять страницу в фоне каждые N минут (0 = выключено)</label>
+<label for="refreshMinutes">Refresh the page in the background every N minutes (0 = disabled)</label>
 <input type="number" id="refreshMinutes" min="0" max="120">
-<div class="hint">Нужно, если сайт сам не подгружает новые сообщения. Обновление идёт только пока окно скрыто.</div>
+<div class="hint">Useful if the website does not load new messages automatically. The page refreshes only while the window is hidden.</div>
 
 <div class="btns">
-  <button id="save">Сохранить</button>
-  <button id="test" class="secondary">Тест уведомления</button>
+  <button id="save">Save</button>
+  <button id="test" class="secondary">Test notification</button>
   <span id="status"></span>
 </div>
 <script src="settings.js"></script>
