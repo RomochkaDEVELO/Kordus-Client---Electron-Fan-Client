@@ -19,5 +19,5 @@ npm run dist
 
 - Opens the website in a dedicated window with Steam login and a persistent session.
 - Closing the window minimizes the app to the system tray, where it keeps running in the background.
-- Monitors new text on the page and shows a desktop notification when one of your configured nicknames appears (Tray → Settings…).
+- Checks room mention counters in the background without switching rooms. Rooms with recent activity are checked every 3 seconds; other rooms every 30 seconds.
 - Launch at startup and "Start minimized" options are available in Settings (Windows/macOS).
