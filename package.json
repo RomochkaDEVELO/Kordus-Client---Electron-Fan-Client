@@ -18,7 +18,10 @@
       "main.js",
       "preload.js",
       "settings*.js",
+      "deleted-messages*.js",
       "settings.html",
+      "deleted-messages.html",
+      "deleted-messages.css",
       "icon.png"
     ],
     "win": {
@@ -32,5 +35,8 @@
   },
   "allowScripts": {
     "electron@33.4.11": true
+  },
+  "dependencies": {
+    "discord-rpc": "^4.0.1"
   }
 }

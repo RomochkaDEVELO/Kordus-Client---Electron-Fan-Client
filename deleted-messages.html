@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deleted Messages (RAM Only)</title>
+<link rel="stylesheet" href="deleted-messages.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Deleted messages</h1>
+    <p class="notice">Stored only in memory. Messages may appear here when the site removes them from the page, including during updates; this does not always mean they were deleted.</p>
+  </div>
+  <button id="clear" type="button">Clear</button>
+</header>
+<p id="empty">No removed messages captured during this session.</p>
+<main id="messages" aria-live="polite"></main>
+<script src="deleted-messages.js"></script>
+</body>
+</html>

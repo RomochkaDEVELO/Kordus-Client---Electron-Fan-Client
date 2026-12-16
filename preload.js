@@ -10,9 +10,11 @@ const { ipcRenderer } = require('electron');
   const INACTIVE_POLL_MS = 30000;
   const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
   const STARTUP_STABLE_MS = 10 * 1000;
+  const MESSAGE_SELECTOR = '.message[data-msgid]';
 
   let armed = false;
   let lastStartupChangeAt = Date.now();
+  let selectedRoomId = null;
   const rooms = new Map();
 
   function parseCount(value) {
@@ -108,8 +110,54 @@ const { ipcRenderer } = require('electron');
       && now - lastStartupChangeAt >= STARTUP_STABLE_MS) armed = true;
   }
 
+  function getSelectedRoom() {
+    const el = document.querySelector(`${ROOM_SELECTOR}[selected]`);
+    return {
+      id: el?.getAttribute('data-room') || '',
+      name: el?.querySelector('.name')?.textContent.trim() || 'Browsing rooms',
+    };
+  }
+
+  function reportSelectedRoom() {
+    ipcRenderer.send('presence-room', getSelectedRoom().name);
+  }
+
+  function captureRemovedMessage(message, room) {
+    const author = message.querySelector('user-name')?.textContent.trim() || 'Unknown user';
+    const content = message.cloneNode(true);
+    content.querySelectorAll('user-name').forEach((el) => el.remove());
+    const text = content.textContent.replace(/\s+/g, ' ').trim();
+    if (!text) return;
+
+    ipcRenderer.send('deleted-message', {
+      id: message.getAttribute('data-msgid'),
+      room: room.name,
+      author,
+      text,
+      removedAt: Date.now(),
+    });
+  }
+
+  function processMessageRemovals(mutations) {
+    const room = getSelectedRoom();
+    if (room.id !== selectedRoomId) {
+      selectedRoomId = room.id;
+      return;
+    }
+
+    for (const mutation of mutations) {
+      mutation.removedNodes.forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE && node.matches(MESSAGE_SELECTOR)) {
+          captureRemovedMessage(node, room);
+        }
+      });
+    }
+  }
+
   // ---------- startup ----------
   function init() {
+    selectedRoomId = getSelectedRoom().id;
+    reportSelectedRoom();
     pollRooms();
 
     setInterval(pollRooms, 1000);
@@ -117,6 +165,15 @@ const { ipcRenderer } = require('electron');
       attributes: true,
       attributeFilter: ['data-unread', 'data-mentions'],
       attributeOldValue: true,
+      subtree: true,
+    });
+    new MutationObserver(processMessageRemovals).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    new MutationObserver(reportSelectedRoom).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['selected'],
       subtree: true,
     });
   }
