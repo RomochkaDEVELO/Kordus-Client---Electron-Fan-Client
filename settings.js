@@ -2,7 +2,6 @@ const $ = (id) => document.getElementById(id);
 
 function read() {
   return {
-    names: $('names').value.split('\n'),
     notifyMode: $('notifyMode').value,
     toastSeconds: $('toastSeconds').value,
     onlyWhenUnfocused: $('onlyWhenUnfocused').checked,
@@ -15,7 +14,6 @@ function read() {
 
 async function load() {
   const s = await window.api.get();
-  $('names').value = s.names.join('\n');
   $('notifyMode').value = s.notifyMode;
   $('toastSeconds').value = s.toastSeconds;
   $('onlyWhenUnfocused').checked = s.onlyWhenUnfocused;

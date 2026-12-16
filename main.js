@@ -9,7 +9,6 @@ const ICON = path.join(__dirname, 'icon.png');
 const TOAST_W = 360;
 const MODES = ['custom', 'system', 'both'];
 const DEFAULTS = {
-  names: [],               // What counts as a mention, e.g. "@nick"
   notifyMode: 'both',      // custom = popup only (no sound), system = Windows, both = both
   toastSeconds: 7,         // How long the popup stays visible
   onlyWhenUnfocused: true, // Do not notify while the window is focused
@@ -31,9 +30,6 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 function sanitize(s = {}) {
   return {
-    names: Array.isArray(s.names)
-      ? s.names.map((x) => String(x).trim()).filter(Boolean).slice(0, 20)
-      : [],
     notifyMode: MODES.includes(s.notifyMode) ? s.notifyMode : DEFAULTS.notifyMode,
     toastSeconds: Math.min(30, Math.max(2, parseInt(s.toastSeconds, 10) || DEFAULTS.toastSeconds)),
     onlyWhenUnfocused: !!s.onlyWhenUnfocused,
